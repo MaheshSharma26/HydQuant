@@ -1,0 +1,6 @@
+{
+  "name": "QuantDesk Copilot",
+  "description": "Local-first Hybrid Quantitative ML and Financial RAG Stock Trading Copilot with Triple-Barrier LightGBM-style calibrated signals, deterministic risk engine, SQLite paper trading ledger, and Gemini synthesis.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
