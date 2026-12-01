@@ -29,7 +29,6 @@ npm install
 ```
 
 ### 3. Configure environment variables
-Use any api keys 
 Copy `.env.example` to `.env` in the project root and add your keys (no `<` or `>` brackets):
 ```env
 GEMINI_API_KEY="your-gemini-api-key" 
