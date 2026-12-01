@@ -29,9 +29,10 @@ npm install
 ```
 
 ### 3. Configure environment variables
+Use any api keys 
 Copy `.env.example` to `.env` in the project root and add your keys (no `<` or `>` brackets):
 ```env
-GEMINI_API_KEY="your-gemini-api-key" or any api key 
+GEMINI_API_KEY="your-gemini-api-key" 
 TURNSTILE_SITE_KEY="your-cloudflare-turnstile-site-key"
 TURNSTILE_SECRET_KEY="your-cloudflare-turnstile-secret-key"
 ALPACA_API_KEY="your-alpaca-key-id"
