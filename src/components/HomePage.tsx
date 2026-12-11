@@ -162,11 +162,7 @@ export function HomePage({ onOpenAuth }: HomePageProps) {
               transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
               className="flex flex-col items-center justify-center"
             >
-              <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-[#E5C27D]">
-                AI Stock Price Predictions · Zero-Risk Paper Trading
-              </p>
-
-              <h1 className="mt-5 font-editorial text-4xl font-bold leading-[1.04] tracking-tight text-white sm:text-6xl lg:text-[4.25rem] [text-wrap:balance]">
+              <h1 className="font-editorial text-4xl font-bold leading-[1.04] tracking-tight text-white sm:text-6xl lg:text-[4.25rem] [text-wrap:balance]">
                 know where a stock is headed. practice with zero risk.
               </h1>
 
