@@ -16,7 +16,7 @@ const NAV_ITEMS: Array<{
   mobileLabel: string;
 }> = [
   { id: 'desk', label: 'Desk', mobileLabel: 'Desk' },
-  { id: 'portfolio', label: 'Portfolio', mobileLabel: 'Portfolio' },
+  { id: 'portfolio', label: 'Paper Portfolio', mobileLabel: 'Portfolio' },
   { id: 'model', label: 'Model Lab', mobileLabel: 'Model' },
   { id: 'config', label: 'Risk Rules', mobileLabel: 'Rules' },
   { id: 'profile', label: 'Profile', mobileLabel: 'Profile' },
@@ -29,20 +29,20 @@ export function TopBar({
   isAnalyzing,
 }: TopBarProps) {
   return (
-    <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b border-amber-400/75 bg-[#FCD72B] px-4 sm:px-5 md:gap-8">
-      {/* Zone 1: Single-line HydQuant Brand Wordmark */}
+    <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b border-white/10 bg-[#0A0A0A]/95 px-4 backdrop-blur-sm sm:px-5 md:gap-8">
+      {/* Zone 1: HQ Brand Monogram */}
       <button
         type="button"
         onClick={() => onSelectView('desk')}
-        className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B1F4B]"
+        className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E5C27D]"
       >
         <HydQuantLogo size="md" />
       </button>
 
-      {/* Zone 2: Desktop-only concise single-line nav links (zero horizontal scrollbar on mobile) */}
+      {/* Zone 2: Desktop-only concise single-line nav links */}
       <nav
         aria-label="Primary workspace navigation"
-        className="hidden md:flex items-center gap-6"
+        className="hidden md:flex items-center gap-7"
       >
         {NAV_ITEMS.map((item) => {
           const isActive = activeView === item.id;
@@ -52,17 +52,15 @@ export function TopBar({
               type="button"
               onClick={() => onSelectView(item.id)}
               aria-current={isActive ? 'page' : undefined}
-              className={`relative py-4 text-sm font-semibold transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B1F4B] ${
-                isActive
-                  ? 'text-[#0B1F4B]'
-                  : 'text-[#0B1F4B]/70 hover:text-[#0B1F4B]'
+              className={`relative py-4 text-xs font-semibold uppercase tracking-[0.12em] transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E5C27D] ${
+                isActive ? 'text-white' : 'text-neutral-500 hover:text-neutral-200'
               }`}
             >
               {item.label}
               {isActive && (
                 <span
                   aria-hidden="true"
-                  className="absolute inset-x-0 bottom-0 h-[3px] rounded-t bg-[#0B1F4B]"
+                  className="absolute inset-x-0 bottom-0 h-[2px] bg-[#E5C27D]"
                 />
               )}
             </button>
@@ -76,10 +74,10 @@ export function TopBar({
           type="button"
           onClick={onRunAnalysis}
           disabled={isAnalyzing}
-          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-[#0B1F4B] px-4 py-2 text-xs font-bold text-[#FCD72B] hover:bg-[#15316F] disabled:opacity-60 sm:gap-2 sm:px-4 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B1F4B]"
+          className="cred-btn-primary inline-flex min-h-[36px] items-center gap-1.5 rounded-[2px] px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.12em] disabled:opacity-50 sm:gap-2 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E5C27D]"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${isAnalyzing ? 'animate-spin' : ''}`} aria-hidden="true" />
-          <span>{isAnalyzing ? 'Analyzing...' : 'Run Analysis'}</span>
+          <span>{isAnalyzing ? 'Refreshing...' : 'Refresh Forecast'}</span>
         </button>
       </div>
     </header>
@@ -95,7 +93,7 @@ export function MobileBottomNav({ activeView, onSelectView }: MobileBottomNavPro
   return (
     <nav
       aria-label="Mobile workspace navigation"
-      className="fixed inset-x-0 bottom-0 z-30 grid h-14 grid-cols-5 border-t border-amber-300 bg-white/95 backdrop-blur-md md:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 grid h-14 grid-cols-5 border-t border-white/10 bg-[#0A0A0A]/95 backdrop-blur-md md:hidden"
     >
       {NAV_ITEMS.map((item) => {
         const isActive = activeView === item.id;
@@ -106,9 +104,7 @@ export function MobileBottomNav({ activeView, onSelectView }: MobileBottomNavPro
             onClick={() => onSelectView(item.id)}
             aria-current={isActive ? 'page' : undefined}
             className={`flex min-h-[44px] flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-semibold transition-colors whitespace-nowrap ${
-              isActive
-                ? 'text-[#1D4ED8]'
-                : 'text-[#0B1F4B]/60 hover:text-[#0B1F4B]'
+              isActive ? 'text-[#E5C27D]' : 'text-neutral-500 hover:text-white'
             }`}
           >
             {item.id === 'desk' && <BarChart3 className="h-[18px] w-[18px]" aria-hidden="true" />}

@@ -23,18 +23,9 @@ const CATEGORY_LABELS: Record<NewsCategory, string> = {
 };
 
 const SENTIMENT_STYLES: Record<NewsImpactSentiment, { label: string; className: string }> = {
-  BULLISH: {
-    label: 'Bullish Impact',
-    className: 'text-emerald-700 dark:text-emerald-400',
-  },
-  BEARISH: {
-    label: 'Bearish Impact',
-    className: 'text-rose-700 dark:text-rose-400',
-  },
-  NEUTRAL: {
-    label: 'Neutral',
-    className: 'text-slate-500 dark:text-slate-400',
-  },
+  BULLISH: { label: 'Bullish Impact', className: 'text-emerald-400' },
+  BEARISH: { label: 'Bearish Impact', className: 'text-rose-400' },
+  NEUTRAL: { label: 'Neutral', className: 'text-neutral-400' },
 };
 
 export function RagCatalystFeed({
@@ -59,37 +50,37 @@ export function RagCatalystFeed({
   return (
     <section
       aria-labelledby="rag-feed-heading"
-      className="rounded-lg border border-amber-200/90 bg-white p-4 sm:p-5 dark:border-blue-900/60 dark:bg-[#111B33]"
+      className="rounded-[2px] border border-white/10 bg-[#121212] p-4 sm:p-5"
     >
       <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2
             id="rag-feed-heading"
-            className="font-display text-sm font-semibold text-slate-900 dark:text-slate-100"
+            className="font-display text-sm font-semibold text-white"
           >
-            Market-Moving News &amp; RAG Catalysts
+            Market-Moving News &amp; Impact
           </h2>
-          <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-            {ragContext.matched_count} chunks within {maxAgeHours}h ·{' '}
+          <p className="mt-0.5 text-xs text-neutral-500">
+            {ragContext.matched_count} stories within {maxAgeHours}h ·{' '}
             {ragContext.sources_checked.length > 0
               ? ragContext.sources_checked.join(', ')
-              : 'Yahoo Finance, Google News, CNBC RSS'}
+              : 'Yahoo Finance, Google News, CNBC'}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <div
             role="group"
-            aria-label="RAG recency window"
-            className="inline-flex rounded-md bg-slate-100 p-0.5 dark:bg-slate-800"
+            aria-label="News recency window"
+            className="inline-flex border border-white/15 bg-[#0A0A0A] p-0.5"
           >
             <button
               type="button"
               onClick={() => onChangeWindow(72)}
-              className={`min-h-[32px] rounded px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap ${
+              className={`min-h-[30px] rounded-[2px] px-2.5 py-1 text-xs font-semibold transition-colors whitespace-nowrap ${
                 maxAgeHours === 72
-                  ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-700 dark:text-white'
-                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
+                  ? 'bg-white text-[#0A0A0A]'
+                  : 'text-neutral-400 hover:text-white'
               }`}
             >
               Last 72h
@@ -97,10 +88,10 @@ export function RagCatalystFeed({
             <button
               type="button"
               onClick={() => onChangeWindow(168)}
-              className={`min-h-[32px] rounded px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap ${
+              className={`min-h-[30px] rounded-[2px] px-2.5 py-1 text-xs font-semibold transition-colors whitespace-nowrap ${
                 maxAgeHours === 168
-                  ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-700 dark:text-white'
-                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
+                  ? 'bg-white text-[#0A0A0A]'
+                  : 'text-neutral-400 hover:text-white'
               }`}
             >
               Last 7d
@@ -112,28 +103,28 @@ export function RagCatalystFeed({
             onClick={onRefreshFeeds}
             disabled={isRefreshing}
             aria-label="Refresh multi-source news feeds"
-            className="inline-flex min-h-[34px] items-center gap-1.5 rounded-md border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 whitespace-nowrap"
+            className="inline-flex min-h-[32px] items-center gap-1.5 rounded-[2px] border border-white/15 bg-[#171717] px-2.5 py-1 text-xs font-semibold text-neutral-200 hover:border-white/40 disabled:opacity-50 whitespace-nowrap"
           >
             <RefreshCw className={`h-3 w-3 ${isRefreshing ? 'animate-spin' : ''}`} aria-hidden="true" />
-            <span>Sync News</span>
+            <span>Sync</span>
           </button>
         </div>
       </div>
 
       {/* Aggregate Sentiment & Scope Filter Bar */}
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-y border-slate-100 py-2.5 text-xs dark:border-slate-800">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-slate-500 dark:text-slate-400">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-y border-white/10 py-2.5 text-xs">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-neutral-500">
           <span className={`font-semibold ${netMeta.className}`}>{netMeta.label}</span>
           <span aria-hidden="true">·</span>
-          <span className="font-mono text-[11px] text-emerald-700 dark:text-emerald-400">
+          <span className="font-mono text-[11px] text-emerald-400">
             {sentiment.bullish_count} Bullish
           </span>
           <span aria-hidden="true">/</span>
-          <span className="font-mono text-[11px] text-rose-700 dark:text-rose-400">
+          <span className="font-mono text-[11px] text-rose-400">
             {sentiment.bearish_count} Bearish
           </span>
           <span aria-hidden="true">·</span>
-          <span className="font-mono text-[11px] text-slate-700 dark:text-slate-300">
+          <span className="font-mono text-[11px] text-neutral-300">
             {sentiment.high_impact_count} High Impact
           </span>
         </div>
@@ -141,7 +132,7 @@ export function RagCatalystFeed({
         <div
           role="group"
           aria-label="Filter news catalysts by scope"
-          className="inline-flex rounded-md bg-slate-100 p-0.5 dark:bg-slate-800"
+          className="inline-flex border border-white/15 bg-[#0A0A0A] p-0.5"
         >
           {(
             [
@@ -155,10 +146,10 @@ export function RagCatalystFeed({
               key={tab.id}
               type="button"
               onClick={() => setFilter(tab.id)}
-              className={`min-h-[28px] rounded px-2 py-0.5 text-[11px] font-medium transition-colors whitespace-nowrap ${
+              className={`min-h-[26px] rounded-[2px] px-2 py-0.5 text-[11px] font-semibold transition-colors whitespace-nowrap ${
                 filter === tab.id
-                  ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-700 dark:text-white'
-                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
+                  ? 'bg-white text-[#0A0A0A]'
+                  : 'text-neutral-400 hover:text-white'
               }`}
             >
               {tab.label}
@@ -168,11 +159,11 @@ export function RagCatalystFeed({
       </div>
 
       {filteredDocs.length === 0 ? (
-        <div className="rounded-md border border-dashed border-slate-200 py-8 text-center text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
-          No news catalysts match this filter inside the last {maxAgeHours} hours for {ragContext.ticker}. Try switching to All, expanding to 7 days, or clicking Sync News.
+        <div className="rounded-[2px] border border-dashed border-white/15 py-8 text-center text-xs text-neutral-500">
+          No news stories match this filter inside the last {maxAgeHours} hours for {ragContext.ticker}. Try switching to All, expanding to 7 days, or clicking Sync.
         </div>
       ) : (
-        <div className="divide-y divide-slate-100 dark:divide-slate-800">
+        <div className="divide-y divide-white/10">
           {filteredDocs.map((doc) => {
             const docSent = SENTIMENT_STYLES[doc.impact_sentiment ?? 'NEUTRAL'];
             const catLabel = doc.category ? CATEGORY_LABELS[doc.category] : 'General';
@@ -183,7 +174,7 @@ export function RagCatalystFeed({
                     href={safeHref(doc.url)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="group inline-flex items-start gap-1.5 text-xs font-medium text-slate-900 hover:text-blue-700 sm:text-sm dark:text-slate-100 dark:hover:text-blue-400"
+                    className="group inline-flex items-start gap-1.5 text-xs font-medium text-neutral-100 hover:text-[#E5C27D] sm:text-sm"
                   >
                     <span>{doc.title}</span>
                     <ExternalLink
@@ -192,23 +183,20 @@ export function RagCatalystFeed({
                     />
                   </a>
                   {typeof doc.combined_score === 'number' && (
-                    <span className="shrink-0 font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                    <span className="shrink-0 font-mono text-[11px] text-neutral-500">
                       {(doc.combined_score * 100).toFixed(0)}%
                     </span>
                   )}
                 </div>
 
-                {/* Unboxed metadata line: impact sentiment, category, scope, source, timestamp */}
-                <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-neutral-500">
                   <span className={`font-semibold ${docSent.className}`}>{docSent.label}</span>
                   <span aria-hidden="true">·</span>
-                  <span className="font-medium text-slate-700 dark:text-slate-300">{catLabel}</span>
+                  <span className="font-medium text-neutral-300">{catLabel}</span>
                   {doc.impact_level === 'HIGH' && (
                     <>
                       <span aria-hidden="true">·</span>
-                      <span className="font-semibold text-amber-700 dark:text-amber-400">
-                        High Impact
-                      </span>
+                      <span className="font-semibold text-[#E5C27D]">High Impact</span>
                     </>
                   )}
                   <span aria-hidden="true">·</span>
@@ -221,7 +209,7 @@ export function RagCatalystFeed({
                   </time>
                 </div>
 
-                <p className="mt-1.5 line-clamp-3 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                <p className="mt-1.5 line-clamp-3 text-xs leading-relaxed text-neutral-400">
                   {doc.content}
                 </p>
               </article>

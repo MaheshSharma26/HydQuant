@@ -6,8 +6,11 @@ import {
   beginTotpSetup,
   changeUserPassword,
   confirmAndEnableTotp,
+  confirmPasswordReset,
+  createPasswordResetRequest,
   disableTotpForUser,
   hashPassword,
+  hashResetToken,
   issueAuthChallenge,
   issueHumanChallenge,
   issueTurnstileProofToken,
@@ -18,6 +21,7 @@ import {
   verifyHumanChallenge,
   verifyMfaLogin,
   verifyPassword,
+  verifyPasswordResetToken,
   verifySessionToken,
   verifyTurnstileProofToken,
 } from './service';
@@ -237,3 +241,78 @@ test('RFC 6238 TOTP authenticator 2FA setup, login challenge, backup code, and d
   const disabledUser = disableTotpForUser(reg.user.id, 'Delta#77Secure!', db);
   assert.equal(disabledUser.totp_enabled, false);
 });
+
+test('password reset token verifies email link, enforces strong password, and is strictly single-use', () => {
+  const db = new DatabaseSync(':memory:');
+  initializeSchema(db);
+
+  registerUser(
+    {
+      email: 'resetter@hydquant.local',
+      displayName: 'Reset Trader',
+      password: 'Alpha!92Secure#',
+    },
+    db
+  );
+
+  // Unknown email returns userFound=false without leaking error
+  const unknownReq = createPasswordResetRequest('nobody@hydquant.local', db);
+  assert.equal(unknownReq.userFound, false);
+  assert.equal(unknownReq.rawToken, undefined);
+
+  // Known email issues a 64-hex raw token and stores ONLY its SHA-256 hash
+  const firstReq = createPasswordResetRequest('resetter@hydquant.local', db);
+  assert.equal(firstReq.userFound, true);
+  assert.ok(firstReq.rawToken && firstReq.rawToken.length === 64);
+
+  const storedRow = db
+    .prepare('SELECT token_hash FROM password_reset_tokens WHERE token_hash = ?')
+    .get(hashResetToken(firstReq.rawToken!));
+  assert.ok(storedRow);
+
+  // Issuing a second reset request invalidates the first token
+  const secondReq = createPasswordResetRequest('resetter@hydquant.local', db);
+  assert.ok(secondReq.rawToken && secondReq.rawToken !== firstReq.rawToken);
+  assert.equal(verifyPasswordResetToken(firstReq.rawToken!, db).valid, false);
+
+  // Latest token verifies cleanly and returns masked email
+  const verified = verifyPasswordResetToken(secondReq.rawToken!, db);
+  assert.equal(verified.valid, true);
+  if (verified.valid) {
+    assert.equal(verified.email_masked, 're***@hydquant.local');
+  }
+
+  // Malformed or unknown tokens fail
+  assert.equal(verifyPasswordResetToken('not-a-valid-token', db).valid, false);
+  assert.equal(verifyPasswordResetToken('f'.repeat(64), db).valid, false);
+
+  // Weak password is rejected without consuming the token
+  assert.throws(() =>
+    confirmPasswordReset({ rawToken: secondReq.rawToken!, newPassword: 'weakpassword' }, db)
+  );
+  assert.equal(verifyPasswordResetToken(secondReq.rawToken!, db).valid, true);
+
+  // Strong combination password succeeds and updates the scrypt password hash
+  const confirmed = confirmPasswordReset(
+    { rawToken: secondReq.rawToken!, newPassword: 'Omega#88Fresh!2' },
+    db
+  );
+  assert.equal(confirmed.email, 'resetter@hydquant.local');
+
+  // Reusing the same reset token must fail
+  assert.equal(verifyPasswordResetToken(secondReq.rawToken!, db).valid, false);
+  assert.throws(() =>
+    confirmPasswordReset({ rawToken: secondReq.rawToken!, newPassword: 'Zeta#99Second!4' }, db)
+  );
+
+  // Old password no longer authenticates; new password authenticates cleanly
+  assert.throws(() =>
+    authenticateUser({ email: 'resetter@hydquant.local', password: 'Alpha!92Secure#' }, db)
+  );
+  const newLogin = authenticateUser(
+    { email: 'resetter@hydquant.local', password: 'Omega#88Fresh!2' },
+    db
+  );
+  assert.equal(newLogin.user?.email, 'resetter@hydquant.local');
+});
+

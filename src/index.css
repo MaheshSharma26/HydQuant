@@ -3,18 +3,30 @@
 
 @layer base {
   :root {
-    color-scheme: light;
+    color-scheme: dark;
+    --font-editorial: 'Playfair Display', Georgia, 'Times New Roman', serif;
     --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-    --font-sans: 'DM Sans', system-ui, -apple-system, sans-serif;
+    --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+    --cred-bg: #0A0A0A;
+    --cred-surface: #121212;
+    --cred-elevated: #171717;
+    --cred-gold: #E5C27D;
   }
 
+  html,
   body {
+    background-color: #0A0A0A;
+    color: #F5F5F5;
     font-family: var(--font-sans);
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
 
-  h1, h2, h3, h4, .font-display {
+  .font-editorial {
+    font-family: var(--font-editorial);
+  }
+
+  .font-display {
     font-family: var(--font-display);
   }
 
@@ -26,6 +38,40 @@
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* CRED NeoPOP tactile primary button */
+.cred-btn-primary {
+  background-color: #FFFFFF;
+  color: #0A0A0A;
+  border: 1px solid #FFFFFF;
+  box-shadow: 3px 3px 0px 0px rgba(255, 255, 255, 0.22);
+  transition: transform 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
+}
+
+.cred-btn-primary:hover:not(:disabled) {
+  background-color: #F5F5F5;
+  transform: translate(1px, 1px);
+  box-shadow: 2px 2px 0px 0px rgba(255, 255, 255, 0.28);
+}
+
+.cred-btn-primary:active:not(:disabled) {
+  transform: translate(3px, 3px);
+  box-shadow: 0px 0px 0px 0px rgba(255, 255, 255, 0.2);
+}
+
+.cred-btn-gold {
+  background-color: #E5C27D;
+  color: #0A0A0A;
+  border: 1px solid #E5C27D;
+  box-shadow: 3px 3px 0px 0px rgba(229, 194, 125, 0.25);
+  transition: transform 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
+}
+
+.cred-btn-gold:hover:not(:disabled) {
+  background-color: #EED093;
+  transform: translate(1px, 1px);
+  box-shadow: 2px 2px 0px 0px rgba(229, 194, 125, 0.3);
 }
 
 @media (prefers-reduced-motion: reduce) {

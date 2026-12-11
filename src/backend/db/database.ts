@@ -123,6 +123,16 @@ export function initializeSchema(db: DatabaseSync): void {
       price_at_signal REAL NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS password_reset_tokens (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      token_hash TEXT NOT NULL UNIQUE,
+      expires_at INTEGER NOT NULL,
+      used_at TEXT,
+      created_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_password_reset_user ON password_reset_tokens (user_id);
   `);
 
   // Ensure data_provider column exists if migrating an older DB
@@ -258,6 +268,92 @@ export function updateUserPasswordHash(
   db: DatabaseSync = getDatabase()
 ): void {
   db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(passwordHash, userId);
+}
+
+export interface PasswordResetTokenRecord {
+  id: number;
+  user_id: number;
+  email: string;
+  display_name: string;
+  token_hash: string;
+  expires_at: number;
+  used_at: string | null;
+  created_at: string;
+}
+
+export function createPasswordResetTokenRecord(
+  params: { userId: number; tokenHash: string; expiresAt: number },
+  db: DatabaseSync = getDatabase()
+): void {
+  const now = new Date().toISOString();
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    // Invalidate any prior unused reset tokens for this user so only the newest link is active
+    db.prepare(
+      'UPDATE password_reset_tokens SET used_at = ? WHERE user_id = ? AND used_at IS NULL'
+    ).run(now, params.userId);
+    db.prepare(
+      'INSERT INTO password_reset_tokens (user_id, token_hash, expires_at, used_at, created_at) VALUES (?, ?, ?, NULL, ?)'
+    ).run(params.userId, params.tokenHash, params.expiresAt, now);
+    db.exec('COMMIT');
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  }
+}
+
+export function findPasswordResetTokenByHash(
+  tokenHash: string,
+  db: DatabaseSync = getDatabase()
+): PasswordResetTokenRecord | null {
+  const row = db
+    .prepare(
+      `SELECT prt.id, prt.user_id, u.email, u.display_name, prt.token_hash, prt.expires_at, prt.used_at, prt.created_at
+       FROM password_reset_tokens prt
+       INNER JOIN users u ON u.id = prt.user_id
+       WHERE prt.token_hash = ?`
+    )
+    .get(tokenHash);
+  if (!row) return null;
+  return {
+    id: Number(row.id),
+    user_id: Number(row.user_id),
+    email: String(row.email),
+    display_name: String(row.display_name),
+    token_hash: String(row.token_hash),
+    expires_at: Number(row.expires_at),
+    used_at: row.used_at ? String(row.used_at) : null,
+    created_at: String(row.created_at),
+  };
+}
+
+export function consumePasswordResetTokenAndSetPassword(
+  params: { tokenId: number; userId: number; passwordHash: string },
+  db: DatabaseSync = getDatabase()
+): boolean {
+  const now = new Date().toISOString();
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    const consumeRes = db
+      .prepare('UPDATE password_reset_tokens SET used_at = ? WHERE id = ? AND used_at IS NULL')
+      .run(now, params.tokenId);
+    if (Number(consumeRes.changes) !== 1) {
+      db.exec('ROLLBACK');
+      return false;
+    }
+    db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(
+      params.passwordHash,
+      params.userId
+    );
+    db.prepare(
+      'UPDATE password_reset_tokens SET used_at = ? WHERE user_id = ? AND used_at IS NULL'
+    ).run(now, params.userId);
+    db.exec('COMMIT');
+    return true;
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  }
 }
 
 export function setPendingTotpSecret(

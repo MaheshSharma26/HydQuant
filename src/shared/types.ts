@@ -333,6 +333,24 @@ export interface CopilotSynthesisResponse {
   answer?: string;
 }
 
+export interface PriceForecastSummary {
+  ticker: string;
+  currency: 'USD' | 'INR';
+  current_price: number;
+  estimated_target_price: number;
+  expected_move_pct: number;
+  bull_case_price: number;
+  bull_upside_pct: number;
+  bear_floor_price: number;
+  bear_downside_pct: number;
+  up_probability_pct: number;
+  direction: 'UP' | 'SIDEWAYS' | 'DOWN';
+  horizon_label: string;
+  plain_verdict: 'BUY_SETUP' | 'WAIT' | 'AVOID';
+  verdict_label: string;
+  plain_explanation: string;
+}
+
 export interface TickerWatchItem {
   ticker: string;
   name: string;
@@ -342,6 +360,10 @@ export interface TickerWatchItem {
   price: number;
   changePct: number;
   currency: 'USD' | 'INR';
+  estimatedTargetPrice?: number;
+  expectedMovePct?: number;
+  upProbabilityPct?: number;
+  forecastDirection?: 'UP' | 'SIDEWAYS' | 'DOWN';
 }
 
 export interface PublicMarketOverview {
@@ -403,6 +425,7 @@ export interface FullTickerAnalysis {
   ema50Series: Array<{ time: number; value: number }>;
   ml_signal: MLSignalOutput;
   risk_evaluation: RiskEvaluationOutput;
+  price_forecast: PriceForecastSummary;
   rag_context: RAGRetrievalResult;
   trading_tips: TradingTipsSummary;
   risk_guidance: InvestmentRiskGuidance;

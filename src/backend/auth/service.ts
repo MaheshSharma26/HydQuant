@@ -10,9 +10,12 @@ import type {
   TotpSetupResponse,
 } from '../../shared/types.ts';
 import {
+  consumePasswordResetTokenAndSetPassword,
+  createPasswordResetTokenRecord,
   createUserRecord,
   disableUserTotp,
   enableUserTotp,
+  findPasswordResetTokenByHash,
   findUserByEmail,
   findUserById,
   findUserSecurityById,
@@ -38,7 +41,13 @@ const SESSION_SECRET_BUFFER = process.env.SESSION_SECRET?.trim()
 
 const TOKEN_TTL_MS = 1000 * 60 * 60 * 24; // 24 hours
 const CHALLENGE_TTL_MS = 1000 * 60 * 5; // 5 minutes
+const PASSWORD_RESET_TTL_MS = 1000 * 60 * 30; // 30 minutes
+const RESET_RATE_WINDOW_MS = 1000 * 60 * 15; // 15 minutes
+const RESET_RATE_MAX_REQUESTS = 5;
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const RESET_TOKEN_REGEX = /^[a-f0-9]{64}$/i;
+
+const resetRateBuckets = new Map<string, number[]>();
 
 function signPayload(payload: object): string {
   const encoded = Buffer.from(JSON.stringify(payload), 'utf-8').toString('base64url');
@@ -453,6 +462,133 @@ export function changeUserPassword(
   assertStrongPassword(input.newPassword, record.email);
   const nextHash = hashPassword(input.newPassword);
   updateUserPasswordHash(record.id, nextHash, db);
+}
+
+export function hashResetToken(rawToken: string): string {
+  return crypto.createHash('sha256').update(rawToken).digest('hex');
+}
+
+export function maskEmailAddress(email: string): string {
+  const [local = '', domain = ''] = email.split('@');
+  if (!domain) return '***';
+  const visible = local.length <= 2 ? local.slice(0, 1) : local.slice(0, 2);
+  return `${visible}***@${domain}`;
+}
+
+export function checkPasswordResetRateLimit(key: string): boolean {
+  const now = Date.now();
+  const normalized = key.trim().toLowerCase() || 'unknown';
+  const recent = (resetRateBuckets.get(normalized) ?? []).filter(
+    (ts) => now - ts < RESET_RATE_WINDOW_MS
+  );
+  if (recent.length >= RESET_RATE_MAX_REQUESTS) {
+    resetRateBuckets.set(normalized, recent);
+    return false;
+  }
+  recent.push(now);
+  resetRateBuckets.set(normalized, recent);
+  return true;
+}
+
+export function createPasswordResetRequest(
+  emailInput: string,
+  db: DatabaseSync = getDatabase()
+): {
+  userFound: boolean;
+  email?: string;
+  displayName?: string;
+  rawToken?: string;
+  expiresMinutes: number;
+} {
+  const email = emailInput.trim().toLowerCase();
+  if (!EMAIL_REGEX.test(email)) {
+    throw new Error('Enter a valid email address.');
+  }
+
+  const record = findUserByEmail(email, db);
+  if (!record) {
+    return { userFound: false, expiresMinutes: 30 };
+  }
+
+  const rawToken = crypto.randomBytes(32).toString('hex');
+  const tokenHash = hashResetToken(rawToken);
+  const expiresAt = Date.now() + PASSWORD_RESET_TTL_MS;
+
+  createPasswordResetTokenRecord(
+    {
+      userId: record.id,
+      tokenHash,
+      expiresAt,
+    },
+    db
+  );
+
+  return {
+    userFound: true,
+    email: record.email,
+    displayName: record.display_name,
+    rawToken,
+    expiresMinutes: 30,
+  };
+}
+
+export function verifyPasswordResetToken(
+  rawToken: string,
+  db: DatabaseSync = getDatabase()
+): { valid: true; email_masked: string; expires_at: string } | { valid: false; error: string } {
+  const trimmed = String(rawToken || '').trim();
+  if (!RESET_TOKEN_REGEX.test(trimmed)) {
+    return { valid: false, error: 'This password reset link is invalid or malformed.' };
+  }
+
+  const record = findPasswordResetTokenByHash(hashResetToken(trimmed), db);
+  if (!record) {
+    return { valid: false, error: 'This password reset link is invalid or has already expired.' };
+  }
+  if (record.used_at) {
+    return { valid: false, error: 'This password reset link has already been used. Request a new one.' };
+  }
+  if (Date.now() > record.expires_at) {
+    return { valid: false, error: 'This password reset link has expired. Request a new reset email.' };
+  }
+
+  return {
+    valid: true,
+    email_masked: maskEmailAddress(record.email),
+    expires_at: new Date(record.expires_at).toISOString(),
+  };
+}
+
+export function confirmPasswordReset(
+  input: { rawToken: string; newPassword: string },
+  db: DatabaseSync = getDatabase()
+): { email: string } {
+  const trimmed = String(input.rawToken || '').trim();
+  if (!RESET_TOKEN_REGEX.test(trimmed)) {
+    throw new Error('This password reset link is invalid or expired.');
+  }
+
+  const record = findPasswordResetTokenByHash(hashResetToken(trimmed), db);
+  if (!record || record.used_at || Date.now() > record.expires_at) {
+    throw new Error('This password reset link is invalid, expired, or already used. Request a new link.');
+  }
+
+  assertStrongPassword(input.newPassword, record.email);
+  const nextHash = hashPassword(input.newPassword);
+
+  const consumed = consumePasswordResetTokenAndSetPassword(
+    {
+      tokenId: record.id,
+      userId: record.user_id,
+      passwordHash: nextHash,
+    },
+    db
+  );
+  if (!consumed) {
+    throw new Error('This password reset link was already used. Request a new reset email.');
+  }
+
+  return { email: record.email };
 }
 
 export async function beginTotpSetup(

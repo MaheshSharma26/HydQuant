@@ -35,13 +35,13 @@ function factorIcon(id: RiskSignalFactor['id']) {
 function statusLabel(status: RiskSignalFactor['status']): { text: string; className: string } {
   switch (status) {
     case 'FAVORABLE':
-      return { text: 'Favorable', className: 'text-emerald-700' };
+      return { text: 'Favorable', className: 'text-emerald-400' };
     case 'RISK_ALERT':
-      return { text: 'Risk Alert', className: 'text-rose-700' };
+      return { text: 'Risk Alert', className: 'text-rose-400' };
     case 'CAUTION':
-      return { text: 'Caution', className: 'text-amber-700' };
+      return { text: 'Caution', className: 'text-[#E5C27D]' };
     default:
-      return { text: 'Neutral', className: 'text-slate-600' };
+      return { text: 'Neutral', className: 'text-neutral-400' };
   }
 }
 
@@ -73,169 +73,142 @@ export function RiskAllocationAdvisor({
       ? Math.floor(highRiskAmount / riskEvaluation.estimated_fill_price)
       : 0;
 
-  const tierTone = (() => {
-    switch (guidance.recommended_tier) {
-      case 'HIGH_RISK_AGGRESSIVE':
-        return {
-          border: 'border-blue-300',
-          headerBg: 'bg-blue-50/70',
-          accentText: 'text-blue-800',
-          Icon: TrendingUp,
-        };
-      case 'MODERATE_BALANCED':
-        return {
-          border: 'border-amber-300',
-          headerBg: 'bg-amber-50/80',
-          accentText: 'text-amber-800',
-          Icon: Scale,
-        };
-      case 'LOW_RISK_DEFENSIVE':
-        return {
-          border: 'border-amber-300',
-          headerBg: 'bg-amber-50/90',
-          accentText: 'text-amber-900',
-          Icon: AlertTriangle,
-        };
-      default:
-        return {
-          border: 'border-rose-200',
-          headerBg: 'bg-rose-50/70',
-          accentText: 'text-rose-800',
-          Icon: ShieldAlert,
-        };
-    }
-  })();
-
-  const TierIcon = tierTone.Icon;
+  const TierIcon =
+    guidance.recommended_tier === 'HIGH_RISK_AGGRESSIVE'
+      ? TrendingUp
+      : guidance.recommended_tier === 'MODERATE_BALANCED'
+        ? Scale
+        : guidance.recommended_tier === 'LOW_RISK_DEFENSIVE'
+          ? AlertTriangle
+          : ShieldAlert;
 
   return (
     <section
       aria-labelledby="risk-advisor-heading"
-      className={`overflow-hidden rounded-lg border bg-white ${tierTone.border}`}
+      className="overflow-hidden rounded-[2px] border border-white/10 bg-[#121212]"
     >
-      {/* Top Predictive Verdict Banner */}
-      <div
-        className={`flex flex-wrap items-start justify-between gap-4 border-b border-amber-200/80 px-4 py-4 sm:px-5 ${tierTone.headerBg}`}
-      >
+      {/* Top Verdict Banner */}
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-white/10 bg-[#161616] px-4 py-4 sm:px-5">
         <div className="min-w-0 max-w-3xl">
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-blue-700">
-            <TierIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>Predictive Risk Allocation Advisor · High Risk vs. Low Risk</span>
+          <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#E5C27D]">
+            <TierIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>How Much to Invest · High Risk vs. Safe Reserve</span>
           </div>
           <h2
             id="risk-advisor-heading"
-            className="mt-1.5 font-display text-base font-bold text-blue-950 sm:text-lg"
+            className="mt-1.5 font-display text-base font-bold text-white sm:text-lg"
           >
             {guidance.decision_headline}
           </h2>
-          <p className="mt-1 text-xs leading-relaxed text-slate-700 sm:text-sm">
+          <p className="mt-1 text-xs leading-relaxed text-neutral-400 sm:text-sm">
             {guidance.action_summary}
           </p>
         </div>
 
-        {/* Crisp Quantitative Scores */}
         <div className="flex shrink-0 items-center gap-5 font-mono">
           <div>
-            <div className="text-[11px] text-slate-500">Opportunity</div>
-            <div className="text-lg font-bold text-blue-950">
+            <div className="text-[10px] uppercase tracking-[0.12em] text-neutral-500">
+              Opportunity
+            </div>
+            <div className="text-lg font-bold text-white">
               {guidance.composite_opportunity_score}
-              <span className="text-xs font-normal text-slate-500">/100</span>
+              <span className="text-xs font-normal text-neutral-500">/100</span>
             </div>
           </div>
-          <div className="h-8 w-px bg-amber-200" aria-hidden="true" />
+          <div className="h-8 w-px bg-white/10" aria-hidden="true" />
           <div>
-            <div className="text-[11px] text-slate-500">Risk Index</div>
+            <div className="text-[10px] uppercase tracking-[0.12em] text-neutral-500">
+              Risk Score
+            </div>
             <div
               className={`text-lg font-bold ${
                 guidance.stock_risk_score >= 65
-                  ? 'text-rose-700'
+                  ? 'text-rose-400'
                   : guidance.stock_risk_score >= 45
-                    ? 'text-amber-700'
-                    : 'text-emerald-700'
+                    ? 'text-[#E5C27D]'
+                    : 'text-emerald-400'
               }`}
             >
               {guidance.stock_risk_score}
-              <span className="text-xs font-normal text-slate-500">/100</span>
+              <span className="text-xs font-normal text-neutral-500">/100</span>
             </div>
           </div>
         </div>
       </div>
 
       <div className="p-4 sm:p-5">
-        {/* Visual High-Risk vs. Low-Risk Allocation Split + Interactive Calculator */}
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
           <div className="lg:col-span-7">
             <div className="mb-1.5 flex items-center justify-between text-xs font-semibold">
-              <span className="text-blue-900">
-                High-Risk Equity ({guidance.ticker}):{' '}
+              <span className="text-[#E5C27D]">
+                Invest in {guidance.ticker}:{' '}
                 <span className="font-mono">{guidance.high_risk_allocation_pct}%</span>
               </span>
-              <span className="text-emerald-800">
-                Low-Risk Reserve / Cash:{' '}
+              <span className="text-emerald-400">
+                Keep Safe in Cash:{' '}
                 <span className="font-mono">{guidance.low_risk_allocation_pct}%</span>
               </span>
             </div>
 
             <div
-              className="flex h-3 w-full overflow-hidden rounded-md bg-slate-100"
+              className="flex h-2.5 w-full overflow-hidden bg-white/10"
               role="img"
               aria-label={`Recommended split: ${guidance.high_risk_allocation_pct} percent high-risk equity and ${guidance.low_risk_allocation_pct} percent low-risk reserve`}
             >
               {guidance.high_risk_allocation_pct > 0 && (
                 <div
-                  className="bg-blue-700 transition-all duration-300"
+                  className="bg-[#E5C27D] transition-all duration-300"
                   style={{ width: `${guidance.high_risk_allocation_pct}%` }}
                 />
               )}
               {guidance.low_risk_allocation_pct > 0 && (
                 <div
-                  className="bg-emerald-600 transition-all duration-300"
+                  className="bg-emerald-500 transition-all duration-300"
                   style={{ width: `${guidance.low_risk_allocation_pct}%` }}
                 />
               )}
             </div>
 
-            {/* Dual Investor Profile Guidance */}
             <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div className="rounded-md border border-blue-200/80 bg-blue-50/40 p-3">
-                <div className="text-xs font-semibold text-blue-950">
-                  If You Prefer High Risk
+              <div className="rounded-[2px] border border-white/10 bg-[#0A0A0A] p-3.5">
+                <div className="text-xs font-semibold text-white">
+                  If You Take Higher Risk
                 </div>
-                <p className="mt-1 text-xs leading-relaxed text-slate-700">
+                <p className="mt-1 text-xs leading-relaxed text-neutral-400">
                   {guidance.suitability.for_high_risk_investor}
                 </p>
               </div>
-              <div className="rounded-md border border-emerald-200/80 bg-emerald-50/40 p-3">
-                <div className="text-xs font-semibold text-emerald-900">
+              <div className="rounded-[2px] border border-white/10 bg-[#0A0A0A] p-3.5">
+                <div className="text-xs font-semibold text-emerald-400">
                   If You Prefer Low Risk
                 </div>
-                <p className="mt-1 text-xs leading-relaxed text-slate-700">
+                <p className="mt-1 text-xs leading-relaxed text-neutral-400">
                   {guidance.suitability.for_low_risk_investor}
                 </p>
               </div>
             </div>
           </div>
 
-          {/* Interactive Allocation Calculator */}
-          <div className="rounded-md border border-amber-200/90 bg-[#FFFDF4] p-3.5 lg:col-span-5">
+          {/* Interactive Budget Split Calculator */}
+          <div className="rounded-[2px] border border-white/15 bg-[#0A0A0A] p-4 lg:col-span-5">
             <div className="flex items-center justify-between gap-2">
               <label
                 htmlFor="planned-investment-input"
-                className="text-xs font-semibold text-blue-950"
+                className="text-xs font-semibold text-white"
               >
-                Simulate Your Investment Split
+                Test Your Budget Split
               </label>
               <button
                 type="button"
                 onClick={() => setPlannedInput(String(Math.round(availableCash)))}
-                className="text-[11px] font-semibold text-blue-700 hover:underline"
+                className="text-[11px] font-semibold text-[#E5C27D] hover:underline"
               >
                 Use Paper Cash
               </button>
             </div>
 
             <div className="relative mt-2">
-              <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 font-mono text-xs font-semibold text-slate-500">
+              <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 font-mono text-xs font-semibold text-neutral-500">
                 {guidance.currency === 'INR' ? '₹' : '$'}
               </span>
               <input
@@ -245,29 +218,27 @@ export function RiskAllocationAdvisor({
                 step={guidance.currency === 'INR' ? 1000 : 100}
                 value={plannedInput}
                 onChange={(e) => setPlannedInput(e.target.value)}
-                className="min-h-[40px] w-full rounded-md border border-amber-300/90 bg-white py-1.5 pr-3 pl-7 font-mono text-sm font-semibold text-blue-950 focus:border-blue-700 focus:outline-none"
+                className="min-h-[40px] w-full rounded-[2px] border border-white/15 bg-[#121212] py-1.5 pr-3 pl-7 font-mono text-sm font-semibold text-white focus:border-[#E5C27D] focus:outline-none"
               />
             </div>
 
-            <div className="mt-3 space-y-1.5 border-t border-amber-200/70 pt-2.5 text-xs">
+            <div className="mt-3 space-y-1.5 border-t border-white/10 pt-2.5 text-xs">
               <div className="flex items-center justify-between">
-                <span className="text-slate-600">
-                  Deploy in {guidance.ticker} (High Risk)
-                </span>
-                <span className="font-mono font-bold text-blue-950">
+                <span className="text-neutral-400">Put in {guidance.ticker}</span>
+                <span className="font-mono font-bold text-white">
                   {formatCurrency(highRiskAmount, guidance.currency)}
                   {estShares > 0 ? ` (~${estShares} sh)` : ''}
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-slate-600">Keep in Low-Risk Safe Reserve</span>
-                <span className="font-mono font-bold text-emerald-700">
+                <span className="text-neutral-400">Keep in Safe Cash</span>
+                <span className="font-mono font-bold text-emerald-400">
                   {formatCurrency(lowRiskAmount, guidance.currency)}
                 </span>
               </div>
-              <div className="flex items-center justify-between text-[11px] text-slate-500">
-                <span>Deterministic Stop-Loss Guardrail</span>
-                <span className="font-mono">
+              <div className="flex items-center justify-between text-[11px] text-neutral-500">
+                <span>Auto Stop-Loss Floor</span>
+                <span className="font-mono text-rose-400">
                   {formatCurrency(riskEvaluation.stop_loss, guidance.currency)}
                 </span>
               </div>
@@ -275,26 +246,26 @@ export function RiskAllocationAdvisor({
           </div>
         </div>
 
-        {/* 3 Transparent Predictive Evidence Factors */}
-        <div className="mt-5 grid grid-cols-1 gap-3 border-t border-amber-100 pt-4 md:grid-cols-3">
+        {/* 3 Transparent Evidence Factors */}
+        <div className="mt-5 grid grid-cols-1 gap-3 border-t border-white/10 pt-4 md:grid-cols-3">
           {guidance.factors.map((factor) => {
             const Icon = factorIcon(factor.id);
             const st = statusLabel(factor.status);
             return (
               <div
                 key={factor.id}
-                className="rounded-md border border-amber-200/70 bg-white p-3"
+                className="rounded-[2px] border border-white/10 bg-[#0A0A0A] p-3.5"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 text-xs font-semibold text-blue-950">
-                    <Icon className="h-3.5 w-3.5 text-blue-700" aria-hidden="true" />
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-white">
+                    <Icon className="h-3.5 w-3.5 text-[#E5C27D]" aria-hidden="true" />
                     <span>{factor.label}</span>
                   </div>
                   <span className={`font-mono text-[11px] font-semibold ${st.className}`}>
                     {st.text}
                   </span>
                 </div>
-                <p className="mt-1.5 text-[11px] leading-relaxed text-slate-600">
+                <p className="mt-1.5 text-[11px] leading-relaxed text-neutral-400">
                   {factor.summary}
                 </p>
               </div>
@@ -302,8 +273,8 @@ export function RiskAllocationAdvisor({
           })}
         </div>
 
-        <div className="mt-3 flex items-center gap-1.5 text-[11px] text-slate-500">
-          <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-blue-700" aria-hidden="true" />
+        <div className="mt-3 flex items-center gap-1.5 text-[11px] text-neutral-500">
+          <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#E5C27D]" aria-hidden="true" />
           <span>{guidance.disclaimer}</span>
         </div>
       </div>

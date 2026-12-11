@@ -4,10 +4,19 @@ import http from 'node:http';
 import path from 'node:path';
 import { WebSocket, WebSocketServer } from 'ws';
 import {
+  buildSafePasswordResetUrl,
+  EmailTransportNotConfiguredError,
+  getEmailTransportConfig,
+  sendPasswordResetEmail,
+} from './src/backend/auth/mailer.ts';
+import {
   authenticateUser,
   beginTotpSetup,
   changeUserPassword,
+  checkPasswordResetRateLimit,
   confirmAndEnableTotp,
+  confirmPasswordReset,
+  createPasswordResetRequest,
   disableTotpForUser,
   getTurnstileConfig,
   issueAuthChallenge,
@@ -15,6 +24,7 @@ import {
   updateProfileName,
   verifyAuthHumanCheck,
   verifyMfaLogin,
+  verifyPasswordResetToken,
   verifySessionToken,
   verifyTurnstileAndIssueProof,
 } from './src/backend/auth/service.ts';
@@ -46,6 +56,7 @@ import { generateMLSignal } from './src/backend/ml/engine.ts';
 import { ingestTickerNews, retrieveRecentCatalysts } from './src/backend/rag/store.ts';
 import { evaluateTradeRisk } from './src/backend/risk/engine.ts';
 import { generateTradingTips } from './src/backend/tips/engine.ts';
+import { computePriceForecast } from './src/shared/priceForecast.ts';
 import type {
   AuthUser,
   DataProviderPreference,
@@ -227,6 +238,18 @@ async function runFullTickerAnalysis(
   const ema20Series = features.map((f) => ({ time: f.time, value: round2(f.ema_20) }));
   const ema50Series = features.map((f) => ({ time: f.time, value: round2(f.ema_50) }));
 
+  const priceForecast = computePriceForecast({
+    ticker,
+    currentPrice: quote.price,
+    atr14: mlSignal.atr_14,
+    upProbability: mlSignal.up_probability,
+    stopLoss: riskEvaluation.stop_loss,
+    takeProfit: riskEvaluation.take_profit,
+    horizon,
+    currency: quote.currency,
+    riskApproved: riskEvaluation.risk_approved,
+  });
+
   return {
     ticker,
     horizon,
@@ -236,6 +259,7 @@ async function runFullTickerAnalysis(
     ema50Series,
     ml_signal: mlSignal,
     risk_evaluation: riskEvaluation,
+    price_forecast: priceForecast,
     rag_context: ragContext,
     trading_tips: tradingTips,
     risk_guidance: riskGuidance,
@@ -252,6 +276,7 @@ async function startServer(): Promise<void> {
   app.get('/api/health', (_req, res) => {
     const { provider, alpacaConfigured } = getActiveMarketProvider('NASDAQ');
     const turnstile = getTurnstileConfig();
+    const emailCfg = getEmailTransportConfig();
     res.json({
       ok: true,
       market_provider: provider.providerName,
@@ -259,6 +284,8 @@ async function startServer(): Promise<void> {
       gemini_configured: Boolean(process.env.GEMINI_API_KEY?.trim()),
       cloudflare_turnstile_configured: turnstile.configured,
       cloudflare_turnstile_test_mode: turnstile.usingTestKeys,
+      email_delivery_configured: emailCfg.configured,
+      email_delivery_mode: emailCfg.mode,
       timestamp: new Date().toISOString(),
     });
   });
@@ -376,6 +403,100 @@ async function startServer(): Promise<void> {
       res.json(session);
     } catch (err) {
       res.status(401).json({ error: errorMessage(err) });
+    }
+  });
+
+  // Forgot Password: verifies Turnstile + rate limit, stores hashed single-use token, sends real email link
+  app.post('/api/auth/forgot-password', async (req, res) => {
+    try {
+      const humanPassed = await verifyAuthHumanCheck({
+        turnstileVerificationToken: String(req.body?.turnstile_verification_token || ''),
+        turnstileToken: String(req.body?.turnstile_token || ''),
+        challengeToken: String(req.body?.challenge_token || ''),
+        challengeNonce: String(req.body?.challenge_nonce || ''),
+        remoteIp: req.ip,
+      });
+      if (!humanPassed) {
+        res.status(400).json({ error: 'Complete the Cloudflare Turnstile check before requesting a reset link.' });
+        return;
+      }
+
+      const email = String(req.body?.email || '').trim().toLowerCase();
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        res.status(400).json({ error: 'Enter a valid email address.' });
+        return;
+      }
+
+      const ipKey = `ip:${req.ip || 'unknown'}`;
+      const emailKey = `email:${email}`;
+      if (!checkPasswordResetRateLimit(ipKey) || !checkPasswordResetRateLimit(emailKey)) {
+        res.status(429).json({
+          error: 'Too many password reset requests. Wait 15 minutes before requesting another email.',
+        });
+        return;
+      }
+
+      const emailCfg = getEmailTransportConfig();
+      if (!emailCfg.configured) {
+        res.status(503).json({
+          error:
+            'Password reset email delivery is not configured yet. Add RESEND_API_KEY (or SMTP_HOST, SMTP_USER, and SMTP_PASS) in Secrets or .env to send reset links.',
+        });
+        return;
+      }
+
+      const reqResult = createPasswordResetRequest(email);
+      if (reqResult.userFound && reqResult.rawToken && reqResult.email) {
+        const resetUrl = buildSafePasswordResetUrl(reqResult.rawToken, {
+          requestProtocol: req.protocol,
+          requestHost: req.get('host'),
+        });
+        await sendPasswordResetEmail({
+          toEmail: reqResult.email,
+          displayName: reqResult.displayName || 'Trader',
+          resetUrl,
+          expiresMinutes: reqResult.expiresMinutes,
+        });
+      }
+
+      res.json({
+        ok: true,
+        message:
+          'If an account matches that email, a password reset link has been sent. Check your inbox and spam folder — the link expires in 30 minutes.',
+      });
+    } catch (err) {
+      if (err instanceof EmailTransportNotConfiguredError) {
+        res.status(503).json({ error: err.message });
+        return;
+      }
+      res.status(500).json({ error: errorMessage(err) });
+    }
+  });
+
+  // Verify email reset link token via POST body (keeps secret token out of query/access logs)
+  app.post('/api/auth/reset-password/verify', (req, res) => {
+    const token = String(req.body?.token || '').trim();
+    const result = verifyPasswordResetToken(token);
+    if (!result.valid) {
+      res.status(400).json(result);
+      return;
+    }
+    res.json(result);
+  });
+
+  // Confirm new strong combination password using the verified single-use email token
+  app.post('/api/auth/reset-password/confirm', (req, res) => {
+    try {
+      const token = String(req.body?.token || '').trim();
+      const newPassword = String(req.body?.new_password || '');
+      const result = confirmPasswordReset({ rawToken: token, newPassword });
+      res.json({
+        ok: true,
+        email: result.email,
+        message: 'Your password has been updated. You can now log in with your new password.',
+      });
+    } catch (err) {
+      res.status(400).json({ error: errorMessage(err) });
     }
   });
 

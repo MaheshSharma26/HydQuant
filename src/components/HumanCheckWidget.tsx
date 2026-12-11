@@ -203,7 +203,7 @@ export function HumanCheckWidget({ resetKey, onVerified }: HumanCheckWidgetProps
         turnstileContainerRef.current.innerHTML = '';
         const widgetId = api.render(turnstileContainerRef.current, {
           sitekey: challenge.site_key!,
-          theme: 'light',
+          theme: 'dark',
           size: 'flexible',
           callback: (token: string) => {
             if (cancelled) return;
@@ -298,26 +298,26 @@ export function HumanCheckWidget({ resetKey, onVerified }: HumanCheckWidgetProps
 
   return (
     <div
-      className={`rounded-lg border px-3.5 py-3 transition-colors ${
+      className={`rounded-[2px] border px-3.5 py-3 transition-colors ${
         status === 'verified'
-          ? 'border-emerald-300 bg-emerald-50/70'
+          ? 'border-emerald-500/40 bg-emerald-950/25'
           : status === 'error'
-            ? 'border-rose-200 bg-rose-50/50'
-            : 'border-slate-300 bg-[#FAFAFA]'
+            ? 'border-rose-500/40 bg-rose-950/25'
+            : 'border-white/15 bg-[#0A0A0A]'
       }`}
     >
       <div className="mb-2 flex items-center justify-between gap-2">
-        <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#0B1F4B]">
-          <ShieldCheck className="h-3.5 w-3.5 text-amber-500" aria-hidden="true" />
+        <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-neutral-200">
+          <ShieldCheck className="h-3.5 w-3.5 text-[#E5C27D]" aria-hidden="true" />
           <span>Cloudflare Turnstile</span>
         </div>
         {status === 'verified' ? (
-          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700">
+          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-400">
             <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Server Verified</span>
           </span>
         ) : status === 'verifying' || status === 'loading' ? (
-          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#1D4ED8]">
+          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#E5C27D]">
             <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
             <span>{status === 'verifying' ? 'Validating token...' : 'Loading widget...'}</span>
           </span>
@@ -325,13 +325,15 @@ export function HumanCheckWidget({ resetKey, onVerified }: HumanCheckWidgetProps
           <button
             type="button"
             onClick={handleRetry}
-            className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#1D4ED8] hover:underline"
+            className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#E5C27D] hover:underline"
           >
             <RefreshCw className="h-3 w-3" aria-hidden="true" />
             Retry
           </button>
         ) : (
-          <span className="text-[10px] text-slate-500">Bot Protection</span>
+          <span className="text-[10px] uppercase tracking-[0.12em] text-neutral-500">
+            Bot Protection
+          </span>
         )}
       </div>
 
@@ -345,24 +347,24 @@ export function HumanCheckWidget({ resetKey, onVerified }: HumanCheckWidgetProps
       {clientError?.isDomainError && clientError.hostname ? (
         <div
           role="alert"
-          className="mt-2 rounded-md border border-rose-200 bg-white px-3 py-2 text-[11px] text-rose-800"
+          className="mt-2 rounded-[2px] border border-rose-500/40 bg-[#121212] px-3 py-2 text-[11px] text-rose-200"
         >
-          <p className="font-bold text-rose-900">{clientError.title}</p>
-          <p className="mt-1 leading-relaxed text-slate-700">
+          <p className="font-bold text-rose-300">{clientError.title}</p>
+          <p className="mt-1 leading-relaxed text-neutral-300">
             Add this hostname in{' '}
-            <span className="font-semibold text-[#0B1F4B]">
+            <span className="font-semibold text-white">
               Cloudflare Dashboard → Turnstile → Hostname Management
             </span>
             , then click Retry:
           </p>
-          <div className="mt-1.5 flex items-center justify-between gap-2 rounded border border-slate-200 bg-slate-50 px-2 py-1">
-            <code className="truncate font-mono text-[11px] font-semibold text-[#0B1F4B]">
+          <div className="mt-1.5 flex items-center justify-between gap-2 rounded-[2px] border border-white/15 bg-[#0A0A0A] px-2 py-1">
+            <code className="truncate font-mono text-[11px] font-semibold text-white">
               {clientError.hostname}
             </code>
             <button
               type="button"
               onClick={() => void handleCopyHostname(clientError.hostname!)}
-              className="inline-flex shrink-0 items-center gap-1 rounded bg-[#0B1F4B] px-2 py-0.5 text-[10px] font-bold text-[#FCD72B] hover:bg-[#132C63]"
+              className="inline-flex shrink-0 items-center gap-1 rounded-[2px] bg-white px-2 py-0.5 text-[10px] font-bold text-[#0A0A0A] hover:bg-neutral-200"
             >
               {copiedHost ? (
                 <>
@@ -380,7 +382,7 @@ export function HumanCheckWidget({ resetKey, onVerified }: HumanCheckWidgetProps
         </div>
       ) : (
         errorMsg && (
-          <p role="alert" className="mt-2 text-[11px] font-medium text-rose-700">
+          <p role="alert" className="mt-2 text-[11px] font-medium text-rose-400">
             {clientError?.title ? `${clientError.title}: ${errorMsg}` : errorMsg}
           </p>
         )

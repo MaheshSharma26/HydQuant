@@ -6,6 +6,7 @@ import { HomePage } from './components/HomePage';
 import { MLSignalPanel } from './components/MLSignalPanel';
 import { ModelLabView } from './components/ModelLabView';
 import { PortfolioView } from './components/PortfolioView';
+import { PriceForecastCard } from './components/PriceForecastCard';
 import { ProfileView } from './components/ProfileView';
 import { ProfitGainVisualizer } from './components/ProfitGainVisualizer';
 import { RagCatalystFeed } from './components/RagCatalystFeed';
@@ -51,10 +52,33 @@ function inferMarketFromTicker(ticker: string): MarketRegion {
 }
 
 export default function App() {
-  // Unauthenticated view: animated HydQuant Homepage -> dedicated Sign In / Sign Up page
-  const [publicPage, setPublicPage] = useState<'home' | 'auth'>('home');
+  // Capture single-use email password-reset token from URL (if opened via email verification link)
+  const [resetToken, setResetToken] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null;
+    const params = new URLSearchParams(window.location.search);
+    const token = params.get('reset_token')?.trim() || '';
+    return token.length > 0 ? token : null;
+  });
+
+  // Unauthenticated view: animated HydQuant Homepage -> dedicated Sign In / Sign Up / Reset Page
+  const [publicPage, setPublicPage] = useState<'home' | 'auth'>(() =>
+    typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('reset_token')
+      ? 'auth'
+      : 'home'
+  );
   const [authInitialMode, setAuthInitialMode] = useState<'login' | 'register'>('login');
   const [pendingTicker, setPendingTicker] = useState<string | null>(null);
+
+  // Immediately strip reset_token from the browser address bar so it never lingers in history/Referer
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const url = new URL(window.location.href);
+    if (url.searchParams.has('reset_token')) {
+      url.searchParams.delete('reset_token');
+      const cleaned = `${url.pathname}${url.search}${url.hash}`;
+      window.history.replaceState({}, '', cleaned || '/');
+    }
+  }, []);
 
   // Session token held strictly in React memory (never localStorage or sessionStorage)
   const [authSession, setAuthSession] = useState<AuthSessionResponse | null>(null);
@@ -504,9 +528,17 @@ export default function App() {
     return (
       <AuthScreen
         initialMode={authInitialMode}
+        initialResetToken={resetToken}
         pendingTicker={pendingTicker}
-        onBackToHome={() => setPublicPage('home')}
-        onAuthenticated={(session) => setAuthSession(session)}
+        onClearResetToken={() => setResetToken(null)}
+        onBackToHome={() => {
+          setResetToken(null);
+          setPublicPage('home');
+        }}
+        onAuthenticated={(session) => {
+          setResetToken(null);
+          setAuthSession(session);
+        }}
       />
     );
   }
@@ -519,7 +551,7 @@ export default function App() {
   const currentOpenPosition = portfolio?.positions.find((p) => p.ticker === selectedTicker);
 
   return (
-    <div className="flex min-h-screen flex-col overflow-x-clip bg-[#FFFDF5] text-[#0B1F4B]">
+    <div className="flex min-h-screen flex-col overflow-x-clip bg-[#0A0A0A] text-[#F5F5F5]">
       <TopBar
         activeView={activeView}
         onSelectView={setActiveView}
@@ -550,7 +582,7 @@ export default function App() {
           {analysisError && (
             <div
               role="alert"
-              className="mb-5 rounded-md border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300"
+              className="mb-5 rounded-[2px] border border-rose-500/40 bg-rose-950/35 px-4 py-3 text-xs text-rose-200"
             >
               {analysisError}
             </div>
@@ -560,8 +592,8 @@ export default function App() {
             <>
               {isLoadingAnalysis && !analysis ? (
                 <div className="space-y-5 animate-pulse" aria-busy="true">
-                  <div className="h-16 rounded-lg border border-amber-200/80 bg-white dark:border-blue-900/60 dark:bg-[#111B33]" />
-                  <div className="h-[340px] rounded-lg border border-amber-200/80 bg-white sm:h-[440px] dark:border-blue-900/60 dark:bg-[#111B33]" />
+                  <div className="h-44 rounded-[2px] border border-white/10 bg-[#121212]" />
+                  <div className="h-[340px] rounded-[2px] border border-white/10 bg-[#121212] sm:h-[440px]" />
                 </div>
               ) : (
                 analysis &&
@@ -569,10 +601,21 @@ export default function App() {
                 ragContext &&
                 portfolio && (
                   <div className="space-y-5 sm:space-y-6">
-                    {/* Animated Warm-Yellow & Blue Profit Momentum Strip */}
+                    {/* Flagship Estimated Price Prediction Card + Plain-English Paper Trading Guide */}
+                    {analysis.price_forecast && (
+                      <PriceForecastCard
+                        forecast={analysis.price_forecast}
+                        livePrice={activeQuote.price}
+                        currency={activeQuote.currency}
+                        paperCashBalance={portfolio.account.cash_balance}
+                        market={portfolio.account.market}
+                      />
+                    )}
+
+                    {/* Compact Virtual Paper Return & Live Target Ticker */}
                     <ProfitGainVisualizer
                       variant="compact"
-                      equityLabel={`HydQuant Paper Return (${portfolio.account.market})`}
+                      equityLabel={`Paper Portfolio Return (${portfolio.account.market})`}
                       gainPctOverride={
                         portfolio.total_return_pct !== 0
                           ? portfolio.total_return_pct
@@ -580,7 +623,7 @@ export default function App() {
                       }
                     />
 
-                    {/* Primary Visual Anchor: Interactive Candlestick Chart + Barrier Overlays */}
+                    {/* Primary Visual Anchor: Interactive Candlestick Chart + Estimated Target & Barrier Overlays */}
                     <CandlestickChart
                       ticker={analysis.ticker}
                       horizon={horizon}
@@ -590,6 +633,7 @@ export default function App() {
                       ema50Series={analysis.ema50Series}
                       stopLoss={analysis.risk_evaluation.stop_loss}
                       takeProfit={analysis.risk_evaluation.take_profit}
+                      estimatedTargetPrice={analysis.price_forecast?.estimated_target_price}
                       quote={activeQuote}
                       wsConnected={stream.connected}
                     />

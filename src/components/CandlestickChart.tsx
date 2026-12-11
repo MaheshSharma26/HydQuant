@@ -22,6 +22,7 @@ interface CandlestickChartProps {
   ema50Series: Array<{ time: number; value: number }>;
   stopLoss: number;
   takeProfit: number;
+  estimatedTargetPrice?: number;
   quote: LiveQuote;
   wsConnected: boolean;
 }
@@ -35,6 +36,7 @@ export function CandlestickChart({
   ema50Series,
   stopLoss,
   takeProfit,
+  estimatedTargetPrice,
   quote,
   wsConnected,
 }: CandlestickChartProps) {
@@ -47,10 +49,10 @@ export function CandlestickChart({
     const container = containerRef.current;
     if (!container || bars.length === 0) return;
 
-    const bgColor = '#ffffff';
-    const textColor = '#334155';
-    const gridColor = '#fef9e7';
-    const borderColor = '#fde68a';
+    const bgColor = '#121212';
+    const textColor = '#A3A3A3';
+    const gridColor = 'rgba(255, 255, 255, 0.05)';
+    const borderColor = 'rgba(255, 255, 255, 0.12)';
 
     const chartHeight = container.clientHeight > 0 ? container.clientHeight : 340;
     const chart = createChart(container, {
@@ -75,17 +77,17 @@ export function CandlestickChart({
         secondsVisible: false,
       },
       crosshair: {
-        vertLine: { labelBackgroundColor: '#1e293b' },
-        horzLine: { labelBackgroundColor: '#1e293b' },
+        vertLine: { labelBackgroundColor: '#262626', color: 'rgba(229, 194, 125, 0.45)' },
+        horzLine: { labelBackgroundColor: '#262626', color: 'rgba(229, 194, 125, 0.45)' },
       },
     });
 
     const candleSeries = chart.addSeries(CandlestickSeries, {
-      upColor: '#15803d',
-      downColor: '#b91c1c',
+      upColor: '#10B981',
+      downColor: '#FB7185',
       borderVisible: false,
-      wickUpColor: '#15803d',
-      wickDownColor: '#b91c1c',
+      wickUpColor: '#34D399',
+      wickDownColor: '#FB7185',
     });
 
     const volumeSeries = chart.addSeries(HistogramSeries, {
@@ -97,20 +99,19 @@ export function CandlestickChart({
     });
 
     const ema20Line = chart.addSeries(LineSeries, {
-      color: '#2563eb',
+      color: '#60A5FA',
       lineWidth: 1,
       priceLineVisible: false,
       lastValueVisible: false,
     });
 
     const ema50Line = chart.addSeries(LineSeries, {
-      color: '#d97706',
+      color: '#E5C27D',
       lineWidth: 1,
       priceLineVisible: false,
       lastValueVisible: false,
     });
 
-    // Ensure strictly ascending unique timestamps for Lightweight Charts
     const seen = new Set<number>();
     const cleanBars: OHLCVBar[] = [];
     for (const b of bars) {
@@ -137,8 +138,8 @@ export function CandlestickChart({
         value: b.volume,
         color:
           b.close >= b.open
-            ? 'rgba(21, 128, 61, 0.22)'
-            : 'rgba(185, 28, 28, 0.22)',
+            ? 'rgba(16, 185, 129, 0.22)'
+            : 'rgba(251, 113, 133, 0.22)',
       }))
     );
 
@@ -152,29 +153,37 @@ export function CandlestickChart({
       ema50Filtered.map((p) => ({ time: p.time as UTCTimestamp, value: p.value }))
     );
 
-    // Deterministic ATR Take-Profit & Stop-Loss barrier overlays
+    if (estimatedTargetPrice && estimatedTargetPrice > 0) {
+      candleSeries.createPriceLine({
+        price: estimatedTargetPrice,
+        color: '#E5C27D',
+        lineWidth: 2,
+        lineStyle: LineStyle.Solid,
+        axisLabelVisible: true,
+        title: 'Est. Target',
+      });
+    }
     if (takeProfit > 0) {
       candleSeries.createPriceLine({
         price: takeProfit,
-        color: '#15803d',
+        color: '#34D399',
         lineWidth: 1,
         lineStyle: LineStyle.Dashed,
         axisLabelVisible: true,
-        title: 'TP (+1.5 ATR)',
+        title: 'Bull TP',
       });
     }
     if (stopLoss > 0) {
       candleSeries.createPriceLine({
         price: stopLoss,
-        color: '#b91c1c',
+        color: '#FB7185',
         lineWidth: 1,
         lineStyle: LineStyle.Dashed,
         axisLabelVisible: true,
-        title: 'SL (-1.0 ATR)',
+        title: 'Stop-Loss',
       });
     }
 
-    // Show last ~95 bars comfortably zoomed
     const total = cleanBars.length;
     if (total > 95) {
       chart.timeScale().setVisibleLogicalRange({ from: total - 95, to: total + 4 });
@@ -206,9 +215,8 @@ export function CandlestickChart({
       chartRef.current = null;
       candleSeriesRef.current = null;
     };
-  }, [bars, ema20Series, ema50Series, stopLoss, takeProfit, horizon]);
+  }, [bars, ema20Series, ema50Series, stopLoss, takeProfit, estimatedTargetPrice, horizon]);
 
-  // Apply live WebSocket tick to the rightmost candlestick bar without tearing down the chart
   useEffect(() => {
     const series = candleSeriesRef.current;
     const lastBar = lastBarRef.current;
@@ -230,69 +238,56 @@ export function CandlestickChart({
   return (
     <section
       aria-labelledby="chart-ticker-heading"
-      className="rounded-lg border border-amber-200/90 bg-white p-4 sm:p-5"
+      className="rounded-[2px] border border-white/10 bg-[#121212] p-4 sm:p-5"
     >
       {/* Ticker Quote Header & Horizon Switcher */}
-      <div className="mb-4 flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-4">
+      <div className="mb-4 flex flex-wrap items-start justify-between gap-4 border-b border-white/10 pb-4">
         <div>
           <div className="flex flex-wrap items-baseline gap-3">
-            <h1
+            <h2
               id="chart-ticker-heading"
-              className="font-display text-2xl font-bold tracking-tight text-slate-900"
+              className="font-display text-xl font-bold tracking-tight text-white"
             >
-              {ticker}
-            </h1>
-            <span className="font-mono text-2xl font-semibold text-slate-900">
+              {ticker} Live Chart
+            </h2>
+            <span className="font-mono text-xl font-semibold text-white">
               {formatCurrency(quote.price, quote.currency)}
             </span>
             <span
               className={`font-mono text-sm font-medium ${
-                positive ? 'text-emerald-700' : 'text-rose-700'
+                positive ? 'text-emerald-400' : 'text-rose-400'
               }`}
             >
               {positive ? '+' : ''}
               {quote.change.toFixed(2)} ({formatPercent(quote.changePct, 2, true)})
             </span>
           </div>
-          <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">
-            <span className="inline-flex items-center gap-1.5">
-              <span
-                aria-hidden="true"
-                className={`h-1.5 w-1.5 rounded-full ${
-                  wsConnected ? 'bg-emerald-600' : 'bg-slate-400'
-                }`}
-              />
-              <span>{wsConnected ? 'WS Stream Connected' : 'Connecting Stream'}</span>
-            </span>
+          <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-neutral-500">
+            <span>{wsConnected ? 'Live Stream Active' : 'Connecting Stream'}</span>
             <span aria-hidden="true">·</span>
             <span>{quote.provider}</span>
             <span aria-hidden="true">·</span>
             <span className="font-mono">Vol {formatCompactVolume(quote.volume)}</span>
             <span aria-hidden="true">·</span>
             <span className="font-mono">
-              Range {formatCurrency(quote.dayLow, quote.currency)} –{' '}
+              Day {formatCurrency(quote.dayLow, quote.currency)} –{' '}
               {formatCurrency(quote.dayHigh, quote.currency)}
             </span>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          {/* Legend */}
-          <div className="hidden items-center gap-3 text-[11px] text-slate-500 sm:flex">
+          <div className="hidden items-center gap-3 text-[11px] text-neutral-400 sm:flex">
             <span className="inline-flex items-center gap-1">
-              <span className="h-0.5 w-3 bg-blue-600" aria-hidden="true" />
-              EMA 20
+              <span className="h-0.5 w-3 bg-[#E5C27D]" aria-hidden="true" />
+              Est. Target
             </span>
             <span className="inline-flex items-center gap-1">
-              <span className="h-0.5 w-3 bg-amber-600" aria-hidden="true" />
-              EMA 50
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <span className="h-0.5 w-3 border-t border-dashed border-emerald-700" aria-hidden="true" />
+              <span className="h-0.5 w-3 border-t border-dashed border-emerald-400" aria-hidden="true" />
               TP
             </span>
             <span className="inline-flex items-center gap-1">
-              <span className="h-0.5 w-3 border-t border-dashed border-rose-700" aria-hidden="true" />
+              <span className="h-0.5 w-3 border-t border-dashed border-rose-400" aria-hidden="true" />
               SL
             </span>
           </div>
@@ -300,15 +295,15 @@ export function CandlestickChart({
           <div
             role="group"
             aria-label="Chart timeframe horizon"
-            className="inline-flex rounded-md bg-slate-100 p-0.5"
+            className="inline-flex border border-white/15 bg-[#0A0A0A] p-0.5"
           >
             <button
               type="button"
               onClick={() => onChangeHorizon('SWING')}
-              className={`rounded px-3 py-1 text-xs font-medium transition-colors whitespace-nowrap ${
+              className={`rounded-[2px] px-3 py-1 text-xs font-semibold transition-colors whitespace-nowrap ${
                 horizon === 'SWING'
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-white text-[#0A0A0A]'
+                  : 'text-neutral-400 hover:text-white'
               }`}
             >
               Daily Swing
@@ -316,10 +311,10 @@ export function CandlestickChart({
             <button
               type="button"
               onClick={() => onChangeHorizon('INTRADAY')}
-              className={`rounded px-3 py-1 text-xs font-medium transition-colors whitespace-nowrap ${
+              className={`rounded-[2px] px-3 py-1 text-xs font-semibold transition-colors whitespace-nowrap ${
                 horizon === 'INTRADAY'
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-white text-[#0A0A0A]'
+                  : 'text-neutral-400 hover:text-white'
               }`}
             >
               15m Intraday

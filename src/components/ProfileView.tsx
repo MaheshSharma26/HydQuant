@@ -20,7 +20,6 @@ export function ProfileView({
   onUserUpdated,
   onSignOut,
 }: ProfileViewProps) {
-  // Profile Display Name State
   const [displayName, setDisplayName] = useState(user.display_name);
   const [isSavingProfile, setIsSavingProfile] = useState(false);
   const [profileFeedback, setProfileFeedback] = useState<{
@@ -28,7 +27,6 @@ export function ProfileView({
     text: string;
   } | null>(null);
 
-  // Password Change State
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -118,18 +116,18 @@ export function ProfileView({
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      {/* Top Account Identity & Session Header */}
-      <section className="rounded-xl border border-amber-300/90 bg-gradient-to-r from-[#FCD72B]/25 via-[#FFFDF4] to-blue-50/70 p-5 sm:p-6">
+      {/* Top Account Identity Header */}
+      <section className="rounded-[2px] border border-[#E5C27D]/30 bg-[#121212] p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-4">
-            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#0B1F4B] font-display text-lg font-bold text-[#FCD72B]">
+            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[2px] border border-[#E5C27D]/45 bg-[#1B1710] font-editorial text-lg font-bold text-[#E5C27D]">
               {initials}
             </div>
             <div>
-              <h1 className="font-display text-2xl font-extrabold tracking-tight text-[#0B1F4B]">
+              <h1 className="font-editorial text-2xl font-bold tracking-tight text-white">
                 {user.display_name}
               </h1>
-              <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-slate-600">
+              <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-neutral-400">
                 <span className="font-mono">{user.email}</span>
                 <span aria-hidden="true">·</span>
                 <span>Member since {memberSince}</span>
@@ -140,7 +138,7 @@ export function ProfileView({
           <button
             type="button"
             onClick={onSignOut}
-            className="inline-flex min-h-[42px] items-center gap-2 rounded-lg border border-rose-300 bg-white px-4 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-50 transition-colors"
+            className="inline-flex min-h-[42px] items-center gap-2 rounded-[2px] border border-rose-500/40 bg-rose-950/25 px-4 py-2 text-xs font-semibold uppercase tracking-[0.1em] text-rose-300 hover:bg-rose-950/50 transition-colors"
           >
             <LogOut className="h-4 w-4" aria-hidden="true" />
             <span>Log Out</span>
@@ -148,22 +146,28 @@ export function ProfileView({
         </div>
 
         {portfolio && (
-          <div className="mt-5 grid grid-cols-1 gap-3 border-t border-amber-200/80 pt-4 sm:grid-cols-3">
+          <div className="mt-5 grid grid-cols-1 gap-3 border-t border-white/10 pt-4 sm:grid-cols-3">
             <div>
-              <div className="text-[11px] font-medium text-slate-500">Paper Total Equity</div>
-              <div className="mt-0.5 font-mono text-lg font-bold text-[#0B1F4B]">
+              <div className="text-[11px] uppercase tracking-[0.12em] text-neutral-500">
+                Paper Total Equity
+              </div>
+              <div className="mt-1 font-mono text-lg font-bold text-white">
                 {formatCurrency(portfolio.total_equity, portfolio.account.currency)}
               </div>
             </div>
             <div>
-              <div className="text-[11px] font-medium text-slate-500">Available Cash</div>
-              <div className="mt-0.5 font-mono text-lg font-bold text-[#0B1F4B]">
+              <div className="text-[11px] uppercase tracking-[0.12em] text-neutral-500">
+                Available Virtual Cash
+              </div>
+              <div className="mt-1 font-mono text-lg font-bold text-[#E5C27D]">
                 {formatCurrency(portfolio.account.cash_balance, portfolio.account.currency)}
               </div>
             </div>
             <div>
-              <div className="text-[11px] font-medium text-slate-500">Active Exchange Desk</div>
-              <div className="mt-0.5 font-mono text-lg font-bold text-[#1D4ED8]">
+              <div className="text-[11px] uppercase tracking-[0.12em] text-neutral-500">
+                Active Exchange Desk
+              </div>
+              <div className="mt-1 font-mono text-lg font-bold text-white">
                 {portfolio.account.market} ({portfolio.account.currency})
               </div>
             </div>
@@ -173,19 +177,17 @@ export function ProfileView({
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Edit Trader Profile */}
-        <section className="rounded-xl border border-amber-200/90 bg-white p-5 shadow-xs sm:p-6">
+        <section className="rounded-[2px] border border-white/10 bg-[#121212] p-5 sm:p-6">
           <div className="mb-4 flex items-center gap-2">
-            <UserIcon className="h-4 w-4 text-[#1D4ED8]" aria-hidden="true" />
-            <h2 className="font-display text-base font-bold text-[#0B1F4B]">
-              Profile Details
-            </h2>
+            <UserIcon className="h-4 w-4 text-[#E5C27D]" aria-hidden="true" />
+            <h2 className="font-display text-base font-bold text-white">Profile Details</h2>
           </div>
 
           <form onSubmit={handleSaveProfile} className="space-y-3.5">
             <div>
               <label
                 htmlFor="profile-display-name"
-                className="block text-xs font-semibold text-[#0B1F4B]"
+                className="block text-xs font-semibold text-neutral-300"
               >
                 Trader Display Name
               </label>
@@ -197,14 +199,14 @@ export function ProfileView({
                 maxLength={60}
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
-                className="mt-1.5 min-h-[42px] w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-[#0B1F4B] focus:border-[#1D4ED8] focus:outline-none"
+                className="mt-1.5 min-h-[42px] w-full rounded-[2px] border border-white/15 bg-[#0A0A0A] px-3 text-sm text-white focus:border-[#E5C27D] focus:outline-none"
               />
             </div>
 
             <div>
               <label
                 htmlFor="profile-email-readonly"
-                className="block text-xs font-semibold text-[#0B1F4B]"
+                className="block text-xs font-semibold text-neutral-300"
               >
                 Account Email
               </label>
@@ -213,17 +215,17 @@ export function ProfileView({
                 type="email"
                 readOnly
                 value={user.email}
-                className="mt-1.5 min-h-[42px] w-full rounded-lg border border-slate-200 bg-slate-50 px-3 font-mono text-xs text-slate-500"
+                className="mt-1.5 min-h-[42px] w-full rounded-[2px] border border-white/10 bg-[#0D0D0D] px-3 font-mono text-xs text-neutral-500"
               />
             </div>
 
             {profileFeedback && (
               <div
                 role="status"
-                className={`rounded-md border px-3 py-2 text-xs ${
+                className={`rounded-[2px] border px-3 py-2 text-xs ${
                   profileFeedback.type === 'success'
-                    ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-                    : 'border-rose-200 bg-rose-50 text-rose-800'
+                    ? 'border-emerald-500/40 bg-emerald-950/35 text-emerald-200'
+                    : 'border-rose-500/40 bg-rose-950/35 text-rose-200'
                 }`}
               >
                 {profileFeedback.text}
@@ -233,27 +235,25 @@ export function ProfileView({
             <button
               type="submit"
               disabled={isSavingProfile}
-              className="min-h-[42px] w-full rounded-lg bg-[#1D4ED8] px-4 py-2 text-xs font-semibold text-white hover:bg-blue-800 disabled:opacity-60 transition-colors"
+              className="cred-btn-primary min-h-[42px] w-full rounded-[2px] px-4 py-2 text-xs font-bold uppercase tracking-[0.12em] disabled:opacity-50"
             >
               {isSavingProfile ? 'Saving...' : 'Save Display Name'}
             </button>
           </form>
         </section>
 
-        {/* Update Password with Combination Criteria Enforcement */}
-        <section className="rounded-xl border border-amber-200/90 bg-white p-5 shadow-xs sm:p-6">
+        {/* Update Password */}
+        <section className="rounded-[2px] border border-white/10 bg-[#121212] p-5 sm:p-6">
           <div className="mb-4 flex items-center gap-2">
-            <KeyRound className="h-4 w-4 text-[#1D4ED8]" aria-hidden="true" />
-            <h2 className="font-display text-base font-bold text-[#0B1F4B]">
-              Change Password
-            </h2>
+            <KeyRound className="h-4 w-4 text-[#E5C27D]" aria-hidden="true" />
+            <h2 className="font-display text-base font-bold text-white">Change Password</h2>
           </div>
 
           <form onSubmit={handleUpdatePassword} className="space-y-3.5">
             <div>
               <label
                 htmlFor="profile-current-password"
-                className="block text-xs font-semibold text-[#0B1F4B]"
+                className="block text-xs font-semibold text-neutral-300"
               >
                 Current Password
               </label>
@@ -265,7 +265,7 @@ export function ProfileView({
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
                 placeholder="Enter current password"
-                className="mt-1.5 min-h-[42px] w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-[#0B1F4B] focus:border-[#1D4ED8] focus:outline-none"
+                className="mt-1.5 min-h-[42px] w-full rounded-[2px] border border-white/15 bg-[#0A0A0A] px-3 text-sm text-white placeholder:text-neutral-600 focus:border-[#E5C27D] focus:outline-none"
               />
             </div>
 
@@ -281,7 +281,7 @@ export function ProfileView({
             <div>
               <label
                 htmlFor="profile-confirm-password"
-                className="block text-xs font-semibold text-[#0B1F4B]"
+                className="block text-xs font-semibold text-neutral-300"
               >
                 Confirm New Password
               </label>
@@ -293,10 +293,10 @@ export function ProfileView({
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Re-enter new password"
-                className="mt-1.5 min-h-[42px] w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-[#0B1F4B] focus:border-[#1D4ED8] focus:outline-none"
+                className="mt-1.5 min-h-[42px] w-full rounded-[2px] border border-white/15 bg-[#0A0A0A] px-3 text-sm text-white placeholder:text-neutral-600 focus:border-[#E5C27D] focus:outline-none"
               />
               {confirmPassword.length > 0 && !passwordsMatch && (
-                <p className="mt-1 text-[11px] font-medium text-rose-700">
+                <p className="mt-1 text-[11px] font-medium text-rose-400">
                   Passwords do not match.
                 </p>
               )}
@@ -305,10 +305,10 @@ export function ProfileView({
             {passwordFeedback && (
               <div
                 role="status"
-                className={`rounded-md border px-3 py-2 text-xs ${
+                className={`rounded-[2px] border px-3 py-2 text-xs ${
                   passwordFeedback.type === 'success'
-                    ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-                    : 'border-rose-200 bg-rose-50 text-rose-800'
+                    ? 'border-emerald-500/40 bg-emerald-950/35 text-emerald-200'
+                    : 'border-rose-500/40 bg-rose-950/35 text-rose-200'
                 }`}
               >
                 {passwordFeedback.text}
@@ -323,7 +323,7 @@ export function ProfileView({
                 !newPasswordPolicy.valid ||
                 !passwordsMatch
               }
-              className="min-h-[42px] w-full rounded-lg bg-[#0B1F4B] px-4 py-2 text-xs font-semibold text-[#FCD72B] hover:bg-[#132F6B] disabled:cursor-not-allowed disabled:opacity-50 transition-colors"
+              className="cred-btn-primary min-h-[42px] w-full rounded-[2px] px-4 py-2 text-xs font-bold uppercase tracking-[0.12em] disabled:cursor-not-allowed disabled:opacity-40"
             >
               {isChangingPassword ? 'Updating Password...' : 'Update Password'}
             </button>

@@ -1,3 +1,4 @@
+import { computeQuickForecastFromBars } from '../../shared/priceForecast.ts';
 import type {
   DataProviderPreference,
   LiveQuote,
@@ -478,6 +479,8 @@ export async function getWatchlistQuotes(
       const state = livePriceState.get(meta.ticker);
       const price = state ? state.price : last.close;
       const changePct = prev.close > 0 ? ((price - prev.close) / prev.close) * 100 : 0;
+      const currency = inferCurrencyFromTicker(meta.ticker);
+      const quickForecast = computeQuickForecastFromBars(meta.ticker, price, bars, currency);
       return {
         ticker: meta.ticker,
         name: meta.name,
@@ -486,7 +489,11 @@ export async function getWatchlistQuotes(
         exchange: meta.exchange,
         price: round2(price),
         changePct: round2(changePct),
-        currency: inferCurrencyFromTicker(meta.ticker),
+        currency,
+        estimatedTargetPrice: quickForecast.estimated_target_price,
+        expectedMovePct: quickForecast.expected_move_pct,
+        upProbabilityPct: quickForecast.up_probability_pct,
+        forecastDirection: quickForecast.direction,
       };
     })
   );
